@@ -1,16 +1,13 @@
-"""
-Hangman Game - PS 55
-Matched exactly with the official PS 55 Expected Output.
-"""
+import os
 import random
 
 WORDS = ["python", "banana", "planet", "guitar", "library",
          "computer", "castle", "rainbow", "rocket", "diamond",
          "puzzle", "forest", "journey", "adventure", "mountain"]
 MAX_WRONG = 6
+HIGH_SCORE_FILE = "highscore.txt"
 
 HANGMAN_STAGES = [
-    # wrong = 0: only the gallows
     """
   +---+
   |   |
@@ -20,7 +17,6 @@ HANGMAN_STAGES = [
       |
 =========
     """,
-    # wrong = 1: head
     """
   +---+
   |   |
@@ -30,7 +26,6 @@ HANGMAN_STAGES = [
       |
 =========
     """,
-    # wrong = 2: head + body
     """
   +---+
   |   |
@@ -40,7 +35,6 @@ HANGMAN_STAGES = [
       |
 =========
     """,
-    # wrong = 3: head + body + one arm
     """
   +---+
   |   |
@@ -50,7 +44,6 @@ HANGMAN_STAGES = [
       |
 =========
     """,
-    # wrong = 4: head + body + two arms
     """
   +---+
   |   |
@@ -60,7 +53,6 @@ HANGMAN_STAGES = [
       |
 =========
     """,
-    # wrong = 5: head + body + two arms + one leg
     """
   +---+
   |   |
@@ -70,7 +62,6 @@ HANGMAN_STAGES = [
       |
 =========
     """,
-    # wrong = 6: full figure
     """
   +---+
   |   |
@@ -81,6 +72,22 @@ HANGMAN_STAGES = [
 =========
     """,
 ]
+
+def load_highest_score():
+    # Create file at start so it is always visible in VS Code
+    if not os.path.exists(HIGH_SCORE_FILE):
+        with open(HIGH_SCORE_FILE, "w") as file:
+            file.write("0")
+        return 0
+    try:
+        with open(HIGH_SCORE_FILE, "r") as file:
+            return int(file.read().strip())
+    except (FileNotFoundError, ValueError):
+        return 0
+
+def save_highest_score(score):
+    with open(HIGH_SCORE_FILE, "w") as file:
+        file.write(str(score))
 
 def choose_word():
     return random.choice(WORDS)
@@ -93,8 +100,6 @@ def is_valid_guess(guess):
     return len(guess) == 1 and guess.isalpha()
 
 def show_welcome():
-    # Shown once when the game loads, before the first game starts.
-    # Not shown in test mode, so the PS Expected Output stays exact.
     print("=" * 32)
     print("  Welcome to Hangman Game!")
     print("=" * 32)
@@ -103,66 +108,66 @@ def show_welcome():
     print("-" * 32)
     print()
 
-def play_game(secret_word=None, guesses=None, show_hangman=None):
-    # Visual is ON only when a human is playing. In test mode it is OFF so the PS Expected Output stays exact.
-    if show_hangman is None:
-        show_hangman = (guesses is None)
-    """guesses=None -> interactive (input). guesses=list -> test mode, same output."""
-    if secret_word is None:
-        secret_word = choose_word()
+def play_game(current_score, highest_score):
+    secret_word = choose_word()
     guessed = set()
     wrong = 0
-    # Iterator for test mode
-    it = iter(guesses) if guesses is not None else None
-    def get_input(prompt="Guess a letter: "):
-        if it is not None:
-            try: return next(it)
-            except StopIteration: return ""
-        return input(prompt)
 
-    if show_hangman:
-        print("\n" + HANGMAN_STAGES[wrong].lstrip("\n").rstrip() + "\n")
+    print("\n" + HANGMAN_STAGES[wrong].lstrip("\n").rstrip() + "\n")
     print(show_progress(secret_word, guessed))
+    print(f"Score: {current_score} | Highest Score: {highest_score}")
+
     while wrong < MAX_WRONG:
         if set(secret_word) <= guessed:
             break
-        raw = get_input()
-        if raw == "" and it is not None:
-            break
-        guess = raw.strip().lower()
+
+        guess = input("Guess a letter: ").strip().lower()
+
         if not is_valid_guess(guess):
             print("Invalid input. Enter a single letter.")
             continue
+
         if guess in guessed:
             print(f"You already guessed '{guess}'. Try another letter.")
             continue
+
         guessed.add(guess)
+
         if guess in secret_word:
-            print(f"{guess}: Correct")
+            count = secret_word.count(guess)
+            earned = count * 10
+            current_score += earned
+            if current_score > highest_score:
+                highest_score = current_score
+                save_highest_score(highest_score)
+            print(f"{guess}: Correct - appears {count} time(s), +{earned} points")
         else:
             wrong += 1
             print(f"{guess}: Wrong ({wrong}/{MAX_WRONG})")
-            if show_hangman:
-                print("\n" + HANGMAN_STAGES[wrong].lstrip("\n").rstrip() + "\n")
-            # PS Test Case 2 uses the same wrong-guess format in the main loop.
-            # NOTE: Interactive output uses "{guess}: Wrong (x/6)" as in Test Case 4.
+            print("\n" + HANGMAN_STAGES[wrong].lstrip("\n").rstrip() + "\n")
+
         print(show_progress(secret_word, guessed))
+        print(f"Score: {current_score} | Highest Score: {highest_score}")
+
         if set(secret_word) <= guessed:
-            print("You won! The word was python." if secret_word == "python" else f"You won! The word was {secret_word}.")
-            print(f"Wrong guesses: {wrong}/{MAX_WRONG}")
-            return True
-    # Lose path - only if not won
+            print(f"You won! The word was {secret_word}.")
+            print(f"Score: {current_score} | Highest Score: {highest_score}")
+            return current_score, highest_score
+
     if not (set(secret_word) <= guessed):
-        # Final stage was already printed on the 6th wrong guess, so do not print it again.
-        # PS Test Case 2: Wrong guess (6/6) was already printed above.
-        print("Game Over! The word was python." if secret_word == "python" else f"Game Over! The word was {secret_word}.")
-        return False
-    return True
+        print(f"Game Over! The word was {secret_word}.")
+        print(f"Score: {current_score} | Highest Score: {highest_score}")
+        return current_score, highest_score
+
+    return current_score, highest_score
 
 def main():
     show_welcome()
+    current_score = 0
+    highest_score = load_highest_score()
+
     while True:
-        play_game()
+        current_score, highest_score = play_game(current_score, highest_score)
         again = input("Play again? (y/n): ").strip().lower()
         if again != "y":
             print("Thanks for playing!")
