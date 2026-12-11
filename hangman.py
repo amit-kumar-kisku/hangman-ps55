@@ -140,7 +140,7 @@ def play_game(current_score, highest_score):
             if current_score > highest_score:
                 highest_score = current_score
                 save_highest_score(highest_score)
-            print(f"{guess}: Correct - appears {count} time(s), +{earned} points")
+            print(f"{guess}: Correct")
         else:
             wrong += 1
             print(f"{guess}: Wrong ({wrong}/{MAX_WRONG})")
