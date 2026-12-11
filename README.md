@@ -15,7 +15,8 @@ This project is built exactly as per the **PS 55 Expected Output**.
 - 🔁 Repeat guess detection — `You already guessed 'p'...`
 - 🏆 Win / Lose message + `Wrong guesses: x/6`
 - 🔄 Play Again option — `Play again? (y/n)`
-- 🧪 Test mode — includes all 4 test cases for PS 55
+- ⭐ Current Score + Highest Score — shown side by side on every turn
+- 💾 Highest Score saved in a file — `highscore.txt`, so it stays saved even after closing the game
 
 ---
 
@@ -24,7 +25,7 @@ This project is built exactly as per the **PS 55 Expected Output**.
 ```
 hangman_ps55/
 ├── hangman.py        # Main game + visual (HANGMAN_STAGES)
-├── test_hangman.py  # 4 test cases as per PS 55
+├── highscore.txt     # Highest Score (auto-created on first run)
 └── README.md         # This file
 ```
 
@@ -32,7 +33,7 @@ hangman_ps55/
 
 ## ▶️ How to Run
 
-### 1. To Play the Game
+### To Play the Game
 
 ```bash
 python hangman.py
@@ -50,29 +51,12 @@ Example:
 =========
 
 Progress: _ _ _ _ _ _
+Score: 0 | Highest Score: 0
 Guess a letter: p
 p: Correct
 Progress: p _ _ _ _ _
+Score: 0 | Highest Score: 0
 ```
-
-### 2. To Run the Tests
-
-```bash
-python test_hangman.py
-```
-
-Expected output:
-
-```
-Test 1 Normal: PASS
-Test 2 Boundary: PASS
-Test 3 Invalid: PASS
-Test 4 Valid Mix: PASS
-ALL 4 CASES PASS
-```
-
-> **Note:** In test mode, the Hangman visual is kept OFF so that the output matches the PS 55 Expected Output exactly.
-> While playing the game, the visual is ON.
 
 ---
 
@@ -88,14 +72,35 @@ ALL 4 CASES PASS
 
 ---
 
-## 🧪 Test Cases (PS 55)
+## ⭐ Scoring System
 
-| Test | What it checks |
+Score is given only on winning a game.
+
+| Item | Detail |
 | :--- | :--- |
-| **Test 1 — Normal** | Winning with correct guesses |
-| **Test 2 — Boundary** | Game Over after 6 wrong guesses |
-| **Test 3 — Invalid** | Numbers, symbols and empty input |
-| **Test 4 — Valid Mix** | Mix of correct, wrong and repeated guesses |
+| Formula | `(6 - wrong) * 10` |
+| Win with 0 wrong | `60 points` |
+| Win with 2 wrong | `40 points` |
+| Lose | `0 points` |
+| Current Score | Adds up in the same session, e.g. 1st win 60 + 2nd win 40 = 100 |
+| Highest Score | Biggest Current Score ever, shown next to Current Score |
+
+Example:
+
+```
+You won! The word was python.
+You earned: 60 points
+Score: 60 | Highest Score: 60
+```
+
+### 💾 How Highest Score is Saved
+
+- Highest Score is stored in `highscore.txt`
+- The file is created automatically on first run
+- Inside the file there is only one number, e.g. `120`
+- On next run, the game loads that number and shows it as Highest Score
+- If you delete `highscore.txt`, Highest Score starts again from `0`
+- Current Score always starts from `0` on every new run
 
 ---
 
